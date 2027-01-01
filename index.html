@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="i love ghumna makes group trip money simple: track contributions, expenses, balances, and who should pay whom." />
+    <title>i love ghumna · Trip money, sorted.</title>
+    <style>
+      :root {
+        --ink: #162b44;
+        --muted: #66768a;
+        --line: #dfe7ee;
+        --surface: #ffffff;
+        --canvas: #f5f8fb;
+        --navy: #112a47;
+        --teal: #14756d;
+        --teal-soft: #dff3ec;
+        --coral: #f2765a;
+        --coral-soft: #fff0eb;
+        --yellow: #f8c75a;
+        --purple: #7767c9;
+        --shadow: 0 18px 50px rgba(28, 56, 82, 0.08);
+        --radius-lg: 24px;
+        --radius-md: 16px;
+        --radius-sm: 10px;
+      }
+
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        min-width: 320px;
+        color: var(--ink);
+        background: var(--canvas);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+      .hidden { display: none !important; }
+      .app-shell { min-height: 100vh; }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 26px 28px 18px;
+      }
+      .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+      .brand-mark {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        color: #fff;
+        background: var(--coral);
+        font-weight: 800;
+        letter-spacing: -0.08em;
+        box-shadow: 5px 5px 0 #ffd1c4;
+      }
+      .brand-mark::after {
+        content: "";
+        position: absolute;
+        right: -5px;
+        top: -5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--yellow);
+      }
+      .brand-name { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.04em; }
+      .brand-name span { color: var(--coral); }
+      .top-actions { display: flex; align-items: center; gap: 14px; }
+      .saved-state { color: var(--muted); font-size: 0.82rem; }
+      .ghost-btn {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 8px 14px;
+        color: var(--ink);
+        background: var(--surface);
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+      .ghost-btn:hover { border-color: var(--coral); color: var(--coral); }
+
+      main { max-width: 1220px; margin: 0 auto; padding: 20px 28px 60px; }
+      .setup-view { padding: 28px 0 20px; }
+      .hero-grid { display: grid; grid-template-columns: 1fr minmax(390px, 0.82fr); gap: 42px; align-items: center; }
+      .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--teal); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 3px; border-radius: 99px; background: var(--yellow); }
+      h1, h2, h3, p { margin-top: 0; }
+      h1 { max-width: 620px; margin-bottom: 20px; font-size: clamp(2.8rem, 6vw, 5.4rem); line-height: 0.98; letter-spacing: -0.07em; }
+      h1 span { color: var(--coral); }
+      .hero-copy > p { max-width: 530px; color: var(--muted); font-size: 1.08rem; }
+      .hero-pills { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 26px; }
+      .hero-pill { padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px; color: var(--ink); background: rgba(255,255,255,0.72); font-size: 0.82rem; font-weight: 700; }
+      .hero-pill b { color: var(--coral); }
+
+      .setup-card { padding: 30px; border: 1px solid rgba(223,231,238,0.82); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }
+      .card-kicker { color: var(--muted); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+      .setup-card h2 { margin: 5px 0 20px; font-size: 1.6rem; letter-spacing: -0.04em; }
+      .setup-progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 0 0 26px; }
+      .progress-step { height: 5px; border-radius: 99px; background: #e8eef3; }
+      .progress-step.active { background: var(--coral); }
+      .progress-step.done { background: var(--teal); }
+      .field { display: grid; gap: 7px; margin-bottom: 18px; }
+      label, .field-label { color: var(--ink); font-size: 0.84rem; font-weight: 800; }
+      .hint { margin: 0; color: var(--muted); font-size: 0.78rem; }
+      input, select {
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 13px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        outline: none;
+        color: var(--ink);
+        background: #fbfdff;
+        transition: border-color .18s, box-shadow .18s;
+      }
+      input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(20,117,109,0.12); }
+      .two-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .number-field { display: grid; grid-template-columns: 46px 1fr 46px; gap: 8px; }
+      .stepper-button { border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); background: #f3f7fa; font-size: 1.25rem; font-weight: 800; }
+      .stepper-button:hover { border-color: var(--teal); color: var(--teal); }
+      .number-field input { text-align: center; font-weight: 800; }
+      .member-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+      .member-input { position: relative; }
+      .member-input span { position: absolute; top: 50%; left: 13px; transform: translateY(-50%); color: var(--muted); font-size: 0.8rem; font-weight: 800; pointer-events: none; }
+      .member-input input { padding-left: 38px; }
+      .holder-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+      .holder-option { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); background: #fbfdff; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+      .holder-option:has(input:checked) { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+      .holder-option input { width: 16px; min-height: 16px; margin: 0; accent-color: var(--teal); }
+      .primary-btn {
+        width: 100%;
+        min-height: 50px;
+        border: 0;
+        border-radius: 13px;
+        color: #fff;
+        background: var(--navy);
+        box-shadow: 0 8px 18px rgba(17,42,71,0.16);
+        font-weight: 800;
+        transition: transform .18s, background .18s;
+      }
+      .primary-btn:hover { transform: translateY(-2px); background: var(--teal); }
+
+      .dashboard-heading { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: 25px 0 22px; text-align: center; }
+      .dashboard-heading h1 { margin: 0; font-size: clamp(2.2rem, 4vw, 3.9rem); }
+      .dashboard-heading p { margin: 8px 0 0; color: var(--muted); }
+      .heading-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+      .wallet-note { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border-radius: 99px; color: var(--teal); background: var(--teal-soft); font-size: 0.82rem; font-weight: 800; white-space: nowrap; }
+      .wallet-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+      .header-action-btn { min-height: 44px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); font-size: 0.78rem; font-weight: 800; }
+      .header-action-btn:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+      .header-action-btn.primary { border-color: var(--navy); color: #fff; background: var(--navy); }
+      .header-action-btn.primary:hover { border-color: var(--teal); background: var(--teal); }
+      .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+      .summary-card { min-height: 130px; padding: 19px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: 0 8px 20px rgba(28, 56, 82, 0.04); }
+      .summary-card:nth-child(2) { background: #fff6e9; border-color: #ffe3b1; }
+      .summary-card:nth-child(3) { background: #eaf7f4; border-color: #c7e9df; }
+      .summary-card:nth-child(4) { background: #f2f0ff; border-color: #dfdafc; }
+      .summary-label { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 800; }
+      .summary-value { display: block; margin-top: 9px; font-size: 1.75rem; font-weight: 850; letter-spacing: -0.05em; }
+      .summary-help { display: block; margin-top: 3px; color: var(--muted); font-size: 0.74rem; }
+
+      .dashboard-grid { display: grid; grid-template-columns: 0.84fr 1.16fr; gap: 16px; align-items: stretch; }
+      .content-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
+      .panel { padding: 22px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 8px 20px rgba(28, 56, 82, 0.04); }
+      .roster-panel { display: flex; flex-direction: column; }
+      .panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+      .panel-heading h2 { margin: 0; font-size: 1.12rem; letter-spacing: -0.03em; }
+      .panel-heading p { margin: 5px 0 0; color: var(--muted); font-size: 0.82rem; }
+      .panel-heading .mini-badge { padding: 5px 9px; border-radius: 99px; color: var(--teal); background: var(--teal-soft); font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+
+      .people-list { display: grid; gap: 10px; }
+      .person-card { display: grid; grid-template-columns: 40px 1fr auto; gap: 11px; align-items: center; padding: 11px; border: 1px solid #edf1f4; border-radius: 13px; }
+      .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--navy); background: #e6f2f3; font-size: 0.82rem; font-weight: 850; }
+      .person-name { display: block; font-weight: 800; }
+      .person-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 0.75rem; }
+      .person-balance { text-align: right; }
+      .person-balance strong { display: block; font-size: 0.92rem; }
+      .positive { color: var(--teal); }
+      .negative { color: var(--coral); }
+      .neutral { color: var(--muted); }
+      .balance-caption { display: block; margin-top: 1px; color: var(--muted); font-size: 0.7rem; }
+      .roster-footer { margin-top: auto; padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--canvas); }
+      .roster-footer-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 0.82rem; font-weight: 850; }
+      .roster-footer-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .roster-stat { padding: 10px; border-radius: 11px; background: var(--surface); }
+      .roster-stat span { display: block; color: var(--muted); font-size: 0.7rem; font-weight: 700; }
+      .roster-stat strong { display: block; margin-top: 3px; font-size: 1rem; letter-spacing: -0.03em; }
+      .roster-footer p { margin: 12px 0 0; color: var(--muted); font-size: 0.74rem; }
+
+      .tabs { display: flex; gap: 6px; padding: 4px; margin-bottom: 20px; border-radius: 12px; background: #f1f5f8; }
+      .tab { flex: 1; min-height: 38px; border: 0; border-radius: 9px; color: var(--muted); background: transparent; font-size: 0.8rem; font-weight: 800; }
+      .tab.active { color: var(--ink); background: var(--surface); box-shadow: 0 3px 10px rgba(28,56,82,0.08); }
+      .tab-panel { display: none; }
+      .tab-panel.active { display: block; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      .form-note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; margin: 2px 0 15px; border-radius: 10px; color: #57706f; background: #f0faf6; font-size: 0.78rem; }
+      .form-note b { color: var(--teal); }
+      .small-btn { min-height: 43px; padding: 9px 14px; border: 0; border-radius: 11px; color: #fff; background: var(--teal); font-weight: 800; }
+      .small-btn:hover { background: var(--navy); }
+      .member-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+      .check-chip { position: relative; }
+      .check-chip input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+      .check-chip label { display: block; padding: 8px 11px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); background: #fbfdff; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+      .check-chip input:checked + label { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+
+      .balance-list { display: grid; gap: 9px; }
+      .balance-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid #edf1f4; }
+      .balance-row:last-child { border-bottom: 0; }
+      .balance-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .balance-person .avatar { width: 33px; height: 33px; border-radius: 10px; font-size: 0.7rem; }
+      .balance-person div { min-width: 0; }
+      .balance-person strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; }
+      .balance-person small { color: var(--muted); font-size: 0.72rem; }
+      .balance-amount { text-align: right; white-space: nowrap; }
+      .balance-amount strong { display: block; font-size: 0.86rem; }
+      .balance-amount small { color: var(--muted); font-size: 0.71rem; }
+      .empty-state { padding: 20px 8px; color: var(--muted); text-align: center; font-size: 0.84rem; }
+
+      .suggestion-list { display: grid; gap: 10px; }
+      .suggestion { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 13px; background: #f8fafb; }
+      .suggestion p { margin: 0; font-size: 0.8rem; }
+      .suggestion p strong { color: var(--ink); }
+      .suggestion .small-btn { min-height: 33px; padding: 6px 10px; font-size: 0.72rem; }
+      .settle-footnote { margin: 15px 0 0; color: var(--muted); font-size: 0.74rem; }
+
+      .activity-list { display: grid; gap: 4px; }
+      .activity-item { display: grid; grid-template-columns: 36px 1fr auto; gap: 11px; align-items: center; padding: 10px 0; border-bottom: 1px solid #edf1f4; }
+      .activity-item:last-child { border-bottom: 0; }
+      .activity-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; font-size: 0.9rem; font-weight: 800; }
+      .activity-icon.expense { color: var(--coral); background: var(--coral-soft); }
+      .activity-icon.contribution { color: var(--teal); background: var(--teal-soft); }
+      .activity-title { display: block; font-size: 0.82rem; font-weight: 800; }
+      .activity-meta { display: block; overflow: hidden; color: var(--muted); font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
+      .activity-side { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+      .activity-amount { font-size: 0.82rem; font-weight: 850; white-space: nowrap; }
+      .edit-btn { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff; font-size: 0.72rem; font-weight: 800; }
+      .edit-btn:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+
+      .modal-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(17, 42, 71, 0.38); }
+      .edit-dialog { width: min(560px, 100%); max-height: min(760px, calc(100vh - 40px)); overflow: auto; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 28px 70px rgba(17,42,71,0.22); }
+      .edit-dialog .panel-heading { align-items: center; }
+      .edit-dialog .panel-heading h2 { font-size: 1.35rem; }
+      .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+      .modal-actions .small-btn { min-width: 130px; }
+      .modal-actions .ghost-btn { min-height: 43px; }
+      .modal-participants { display: flex; flex-wrap: wrap; gap: 8px; }
+
+      .toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; max-width: 320px; padding: 12px 15px; border-radius: 13px; color: #fff; background: var(--navy); box-shadow: var(--shadow); font-size: 0.82rem; font-weight: 700; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .22s, transform .22s; }
+      .toast.show { opacity: 1; transform: translateY(0); }
+      footer { max-width: 1220px; margin: 0 auto; padding: 0 28px 35px; color: var(--muted); font-size: 0.76rem; }
+
+      @media (max-width: 930px) {
+        .hero-grid, .dashboard-grid, .content-grid { grid-template-columns: 1fr; }
+        .hero-grid { gap: 28px; }
+        .hero-copy { text-align: center; }
+        .hero-copy > p { margin-right: auto; margin-left: auto; }
+        .hero-pills { justify-content: center; }
+        .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 620px) {
+        .topbar, main, footer { padding-right: 16px; padding-left: 16px; }
+        .topbar { padding-top: 18px; }
+        .saved-state { display: none; }
+        h1 { font-size: 3.25rem; }
+        .setup-card, .panel { padding: 18px; border-radius: 18px; }
+        .two-fields, .form-grid, .member-inputs { grid-template-columns: 1fr; }
+        .form-grid .full { grid-column: auto; }
+        .dashboard-heading { display: flex; }
+        .wallet-note { margin-top: 14px; }
+        .summary-card { min-height: 112px; padding: 15px; }
+        .summary-value { font-size: 1.45rem; }
+        .activity-item { grid-template-columns: 33px 1fr auto; gap: 8px; }
+        .activity-icon { width: 33px; height: 33px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="i love ghumna home">
+          <span class="brand-mark">ig</span>
+          <span class="brand-name">i <span style="color: #ef233c;">𓆩♥𓆪</span> ghumna</span>
+        </a>
+        <div class="top-actions">
+          <span id="savedStatus" class="saved-state">Saved in this browser</span>
+        </div>
+      </header>
+
+      <main>
+        <section id="setupView" class="setup-view">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <span class="eyebrow">The group trip money companion</span>
+              <h1>Turn “who owes who?” into <span>no big deal.</span></h1>
+              <p>Set up your crew, log the shared pot and expenses, then let i love ghumna do the fair math for everyone.</p>
+              <div class="hero-pills" aria-label="Features">
+                <span class="hero-pill"><b>01</b> Add your crew</span>
+                <span class="hero-pill"><b>02</b> Track the pot</span>
+                <span class="hero-pill"><b>03</b> Settle in seconds</span>
+              </div>
+            </div>
+
+            <div class="setup-card">
+              <span class="card-kicker">Start a new trip</span>
+              <h2>Who is coming along?</h2>
+              <div class="setup-progress" aria-label="Trip setup progress">
+                <span class="progress-step active"></span><span class="progress-step"></span><span class="progress-step"></span><span class="progress-step"></span>
+              </div>
+              <div class="field">
+                <label for="tripName">Trip name</label>
+                <input id="tripName" type="text" value="Weekend getaway" placeholder="e.g. Goa 2026" />
+              </div>
+              <div class="two-fields">
+                <div class="field">
+                  <label for="memberCount">Number of people</label>
+                  <div class="number-field">
+                    <button id="decreaseCount" class="stepper-button" type="button" aria-label="Decrease people">−</button>
+                    <input id="memberCount" type="number" min="2" max="12" value="4" />
+                    <button id="increaseCount" class="stepper-button" type="button" aria-label="Increase people">+</button>
+                  </div>
+                  <p class="hint">You can rename everyone next.</p>
+                </div>
+                <div class="field">
+                  <label for="currency">Currency</label>
+                  <select id="currency">
+                    <option value="INR" selected>₹ INR</option>
+                    <option value="USD">$ USD</option>
+                    <option value="EUR">€ EUR</option>
+                    <option value="GBP">£ GBP</option>
+                    <option value="AUD">$ AUD</option>
+                    <option value="SGD">$ SGD</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-label">Name your travelers</span>
+                <div id="memberInputs" class="member-inputs"></div>
+              </div>
+              <div class="field">
+                <span class="field-label">Who will hold the shared money?</span>
+                <p class="hint">Choose one person, several people, or no one.</p>
+                <div id="walletKeeperOptions" class="holder-options" role="group" aria-label="Shared money holders"></div>
+              </div>
+              <button id="createTripBtn" class="primary-btn" type="button">Open trip dashboard</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="dashboardView" class="hidden">
+          <div class="dashboard-heading">
+            <div class="dashboard-heading-copy">
+              <span class="eyebrow">Trip dashboard</span>
+              <h1 id="dashboardTitle">Weekend getaway</h1>
+              <p>Everything your group needs to stay square and enjoy the trip.</p>
+            </div>
+            <div class="heading-actions">
+              <div class="wallet-note"><span class="wallet-dot"></span><span id="walletNote">Shared money holder: —</span></div>
+              <button id="shareTripBtn" class="header-action-btn" type="button">Share trip</button>
+              <button id="downloadPdfBtn" class="header-action-btn primary" type="button">Download PDF</button>
+            </div>
+          </div>
+
+          <div class="summary-grid">
+            <article class="summary-card"><span class="summary-label">Total spent</span><strong id="totalSpent" class="summary-value">₹0</strong><span class="summary-help">Across all expenses</span></article>
+            <article class="summary-card"><span class="summary-label">Money contributed</span><strong id="totalContributed" class="summary-value">₹0</strong><span class="summary-help">Sent into the shared pot</span></article>
+            <article class="summary-card"><span class="summary-label">Pool left</span><strong id="poolRemaining" class="summary-value">₹0</strong><span class="summary-help">Contributions less spending</span></article>
+            <article class="summary-card"><span class="summary-label">Fair share / person</span><strong id="fairShare" class="summary-value">₹0</strong><span class="summary-help">Average share so far</span></article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel roster-panel">
+              <div class="panel-heading">
+                <div><h2>Your crew</h2><p>See what each person has spent.</p></div>
+                <span id="peopleCountBadge" class="mini-badge">0 people</span>
+              </div>
+              <div id="peopleList" class="people-list"></div>
+              <div class="roster-footer">
+                <div class="roster-footer-heading"><span>Trip snapshot</span><span class="mini-badge">Live</span></div>
+                <div class="roster-footer-stats">
+                  <div class="roster-stat"><span>Group spending</span><strong id="rosterTotal">₹0</strong></div>
+                  <div class="roster-stat"><span>Tracked entries</span><strong id="rosterEntries">0</strong></div>
+                </div>
+                <p>Share or download the latest trip report whenever you need it.</p>
+              </div>
+            </section>
+
+            <section class="panel quick-add-panel">
+              <div class="panel-heading">
+                <div><h2>Add money activity</h2><p>Log it once and the balances update instantly.</p></div>
+                <span class="mini-badge">Live math</span>
+              </div>
+              <div class="tabs" role="tablist" aria-label="Add money activity">
+                <button class="tab active" data-tab="expense" type="button" role="tab">Add expense</button>
+                <button class="tab" data-tab="contribution" type="button" role="tab">Add contribution</button>
+              </div>
+
+              <div id="expenseTab" class="tab-panel active" data-tab-panel="expense">
+                <form id="expenseForm">
+                  <div class="form-grid">
+                    <div class="field"><label for="expensePayer">Paid by</label><select id="expensePayer" required></select></div>
+                    <div class="field"><label for="expenseAmount">Amount</label><input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></div>
+                    <div class="field"><label for="expenseDescription">What was it?</label><input id="expenseDescription" type="text" placeholder="Dinner, taxi, tickets..." required /></div>
+                    <div class="field"><label for="expenseLocation">Where? <span class="hint">optional</span></label><input id="expenseLocation" type="text" placeholder="Cafe / city / hotel" /></div>
+                    <div class="field full"><span class="field-label">Split between</span><div id="expenseMembers" class="member-checks"></div><p class="hint">Choose everyone involved in this expense.</p></div>
+                    <div class="full"><button class="small-btn" type="submit">Save expense</button></div>
+                  </div>
+                </form>
+              </div>
+
+              <div id="contributionTab" class="tab-panel" data-tab-panel="contribution">
+                <div class="form-note"><b>Shared pot</b><span id="contributionFormHint">Use this when someone sends money to a shared-money holder.</span></div>
+                <form id="contributionForm">
+                  <div class="form-grid">
+                    <div class="field"><label for="contributionFrom">Sent by</label><select id="contributionFrom" required></select></div>
+                    <div class="field"><label for="contributionAmount">Amount</label><input id="contributionAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></div>
+                    <div class="field"><label for="contributionTo">Sent to</label><select id="contributionTo" required></select></div>
+                    <div class="field"><label for="contributionNote">Note <span class="hint">optional</span></label><input id="contributionNote" type="text" placeholder="Trip fund / cash" /></div>
+                    <div class="full"><button class="small-btn" type="submit">Save contribution</button></div>
+                  </div>
+                </form>
+              </div>
+            </section>
+          </div>
+
+          <div class="content-grid">
+            <section class="panel activity-panel">
+              <div class="panel-heading">
+                <div><h2>Trip activity</h2><p>Your shared money story, newest first.</p></div>
+                <span id="activityCount" class="mini-badge">0 entries</span>
+              </div>
+              <div id="activityList" class="activity-list"></div>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <footer>i love ghumna keeps this trip in your browser. No account or spreadsheet gymnastics required.</footer>
+      <div id="editModal" class="modal-backdrop hidden">
+        <section class="edit-dialog" role="dialog" aria-modal="true" aria-labelledby="editDialogTitle">
+          <div class="panel-heading">
+            <div><h2 id="editDialogTitle">Edit entry</h2><p id="editDialogHint">Update the details below.</p></div>
+            <button id="closeEditBtn" class="ghost-btn" type="button">Close</button>
+          </div>
+          <form id="editForm">
+            <input id="editEntryType" type="hidden" />
+            <input id="editEntryIndex" type="hidden" />
+            <div id="editFields"></div>
+            <div class="modal-actions"><button id="cancelEditBtn" class="ghost-btn" type="button">Cancel</button><button class="small-btn" type="submit">Save changes</button></div>
+          </form>
+        </section>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <script>
+      const STORAGE_KEY = "ilovetravling-trip-v1";
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+      let toastTimer;
+      let state = loadState() || { stage: "setup", tripName: "Weekend getaway", currency: "INR", members: [], walletKeeper: "", walletKeepers: [], expenses: [], contributions: [] };
+
+      function loadState() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (error) { return null; }
+      }
+
+      function saveState(message = "Saved in this browser") {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const status = $("#savedStatus");
+        status.textContent = message;
+        window.clearTimeout(saveState.timer);
+        saveState.timer = window.setTimeout(() => { status.textContent = "Saved in this browser"; }, 1800);
+      }
+
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2600);
+      }
+
+      function money(value) {
+        const currency = state.currency || "INR";
+        return new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value) || 0);
+      }
+
+      function initials(name) {
+        return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "?";
+      }
+
+      function memberName(id) {
+        return state.members.find(member => member.id === id)?.name || "Unknown traveler";
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>'"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[character]));
+      }
+
+      function renderMemberInputs() {
+        const count = Math.min(12, Math.max(2, Number($("#memberCount").value) || 4));
+        $("#memberCount").value = count;
+        const existing = $$("#memberInputs input").map(input => input.value);
+        $("#memberInputs").innerHTML = Array.from({ length: count }, (_, index) => `
+          <div class="member-input"><span>${index + 1}</span><input id="member-name-${index}" type="text" value="${escapeHtml(existing[index] || `Traveler ${index + 1}`)}" aria-label="Traveler ${index + 1} name" /></div>
+        `).join("");
+        renderWalletKeeperSetup();
+      }
+
+      function renderWalletKeeperSetup() {
+        const names = $$("#memberInputs input").map((input, index) => input.value.trim() || `Traveler ${index + 1}`);
+        const selectedIndexes = new Set($$("#walletKeeperOptions input[data-holder-index]:checked").map(input => input.dataset.holderIndex).filter(index => Number(index) < names.length));
+        const noHolderSelected = $("#noWalletKeeper")?.checked ?? selectedIndexes.size === 0;
+        $("#walletKeeperOptions").innerHTML = names.map((name, index) => `
+          <label class="holder-option"><input type="checkbox" data-holder-index="${index}" ${selectedIndexes.has(String(index)) ? "checked" : ""} /> <span>${escapeHtml(name)}</span></label>
+        `).join("") + `
+          <label class="holder-option"><input id="noWalletKeeper" type="checkbox" ${noHolderSelected || selectedIndexes.size === 0 ? "checked" : ""} /> <span>No one is holding it</span></label>
+        `;
+      }
+
+      function getWalletKeepers() {
+        const ids = Array.isArray(state.walletKeepers) ? state.walletKeepers : state.walletKeeper ? [state.walletKeeper] : [];
+        return ids.filter(id => state.members.some(member => member.id === id));
+      }
+
+      function normalizeName(name, index, used) {
+        const fallback = `Traveler ${index + 1}`;
+        let result = name.trim() || fallback;
+        if (used.has(result.toLowerCase())) result = `${result} ${index + 1}`;
+        used.add(result.toLowerCase());
+        return result;
+      }
+
+      function createTrip() {
+        const used = new Set();
+        const names = $$("#memberInputs input").map((input, index) => normalizeName(input.value, index, used));
+        const members = names.map((name, index) => ({ id: `member-${Date.now()}-${index}`, name }));
+        const selectedIndexes = $$("#walletKeeperOptions input[data-holder-index]:checked").map(input => Number(input.dataset.holderIndex));
+        const walletKeepers = selectedIndexes.map(index => members[index]?.id).filter(Boolean);
+        state = {
+          stage: "dashboard",
+          tripName: $("#tripName").value.trim() || "Weekend getaway",
+          currency: $("#currency").value,
+          members,
+          walletKeeper: walletKeepers[0] || "",
+          walletKeepers,
+          expenses: [],
+          contributions: []
+        };
+        saveState("Trip created");
+        renderApp();
+        showToast("Your trip dashboard is ready.");
+      }
+
+      function getFinancials() {
+        const result = Object.fromEntries(state.members.map(member => [member.id, { ...member, paid: 0, share: 0, contributionsSent: 0, contributionsReceived: 0, balance: 0 }]));
+        state.expenses.forEach(expense => {
+          if (!result[expense.payer]) return;
+          result[expense.payer].paid += expense.amount;
+          const participants = expense.participants?.length ? expense.participants : state.members.map(member => member.id);
+          participants.forEach(id => { if (result[id]) result[id].share += expense.amount / participants.length; });
+        });
+        state.contributions.forEach(item => {
+          if (result[item.from]) result[item.from].contributionsSent += item.amount;
+          if (result[item.to]) result[item.to].contributionsReceived += item.amount;
+        });
+        Object.values(result).forEach(person => {
+          person.balance = person.paid - person.share + person.contributionsSent - person.contributionsReceived;
+        });
+        return Object.values(result);
+      }
+
+      function populateSelect(selector, selectedId, includeBlank = false) {
+        const select = $(selector);
+        if (!select) return;
+        select.innerHTML = (includeBlank ? `<option value="">Choose a traveler</option>` : "") + state.members.map(member => `<option value="${member.id}">${escapeHtml(member.name)}</option>`).join("");
+        if (selectedId && state.members.some(member => member.id === selectedId)) select.value = selectedId;
+      }
+
+      function renderFormOptions() {
+        const keepers = getWalletKeepers();
+        const keeper = keepers[0] || state.members[0]?.id;
+        populateSelect("#expensePayer", state.members[0]?.id);
+        populateSelect("#contributionFrom", state.members[0]?.id);
+        populateSelect("#contributionTo", keeper);
+        $("#contributionFormHint").textContent = keepers.length
+          ? "Use this when someone sends money to one of the shared-money holders."
+          : "No one is holding the money. You can still record money sent directly to any traveler. ";
+        $("#expenseMembers").innerHTML = state.members.map((member, index) => `
+          <div class="check-chip"><input id="expense-member-${index}" type="checkbox" value="${member.id}" checked /><label for="expense-member-${index}">${escapeHtml(member.name)}</label></div>
+        `).join("");
+      }
+
+      function renderSummary(financials) {
+        const totalSpent = state.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalContributed = state.contributions.reduce((sum, item) => sum + item.amount, 0);
+        const poolRemaining = totalContributed - totalSpent;
+        $("#totalSpent").textContent = money(totalSpent);
+        $("#totalContributed").textContent = money(totalContributed);
+        $("#poolRemaining").textContent = money(poolRemaining);
+        $("#poolRemaining").classList.toggle("negative", poolRemaining < 0);
+        $("#fairShare").textContent = money(state.members.length ? totalSpent / state.members.length : 0);
+        const keepers = getWalletKeepers();
+        $("#walletNote").textContent = keepers.length
+          ? `Shared money holder${keepers.length === 1 ? "" : "s"}: ${keepers.map(member => memberName(member)).join(", ")}`
+          : "No one is holding shared money";
+        $("#peopleCountBadge").textContent = `${state.members.length} ${state.members.length === 1 ? "person" : "people"}`;
+        $("#rosterTotal").textContent = money(totalSpent);
+        $("#rosterEntries").textContent = allActivity().length;
+      }
+
+      function renderPeople(financials) {
+        $("#peopleList").innerHTML = financials.map(person => {
+          const balanceClass = person.balance > 0.005 ? "positive" : person.balance < -0.005 ? "negative" : "neutral";
+          const caption = person.balance > 0.005 ? "gets back" : person.balance < -0.005 ? "owes" : "settled";
+          return `<div class="person-card">
+            <span class="avatar">${initials(person.name)}</span>
+            <div><span class="person-name">${escapeHtml(person.name)}</span><span class="person-meta">Spent ${money(person.paid)} · Share ${money(person.share)}</span></div>
+            <div class="person-balance"><strong class="${balanceClass}">${money(Math.abs(person.balance))}</strong><span class="balance-caption">${caption}</span></div>
+          </div>`;
+        }).join("");
+      }
+
+      function allActivity() {
+        const expenses = state.expenses.map((item, index) => ({ ...item, type: "expense", index, timestamp: item.timestamp || "" }));
+        const contributions = state.contributions.map((item, index) => ({ ...item, type: "contribution", index, timestamp: item.timestamp || "" }));
+        return [...expenses, ...contributions].sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
+      }
+
+      function activitySummary(item) {
+        if (item.type === "expense") {
+          return `${memberName(item.payer)} paid ${money(item.amount)} for ${item.description}${item.location ? ` at ${item.location}` : ""}`;
+        }
+        return `${memberName(item.from)} contributed to ${memberName(item.to)} ${money(item.amount)}${item.note ? ` — ${item.note}` : ""}`;
+      }
+
+      function buildShareText() {
+        const totalSpent = state.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalContributed = state.contributions.reduce((sum, item) => sum + item.amount, 0);
+        const financials = getFinancials();
+        return [
+          `i love ghumna — ${state.tripName}`,
+          `Total spent: ${money(totalSpent)}`,
+          `Money contributed: ${money(totalContributed)}`,
+          `Pool left: ${money(totalContributed - totalSpent)}`,
+          "",
+          "Crew:",
+          ...financials.map(person => `${person.name}: spent ${money(person.paid)}, share ${money(person.share)}, balance ${money(Math.abs(person.balance))} ${person.balance >= 0 ? "to receive" : "to give"}`),
+          "",
+          "Activity:",
+          ...allActivity().map(activitySummary)
+        ].join("\n");
+      }
+
+      function pdfSafeText(value) {
+        return String(value).replace(/₹/g, "INR ").replace(/[^\x20-\x7E]/g, "?");
+      }
+
+      function pdfEscape(value) {
+        return pdfSafeText(value).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      }
+
+      function wrapPdfLine(value, maxLength = 82) {
+        const words = pdfSafeText(value).split(/\s+/);
+        const lines = [];
+        let line = "";
+        words.forEach(word => {
+          const candidate = line ? `${line} ${word}` : word;
+          if (candidate.length > maxLength && line) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = candidate;
+          }
+        });
+        if (line || !lines.length) lines.push(line);
+        return lines;
+      }
+
+      function buildPdfLines() {
+        const totalSpent = state.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalContributed = state.contributions.reduce((sum, item) => sum + item.amount, 0);
+        const lines = [
+          "i love ghumna - Trip report",
+          state.tripName,
+          `Generated ${new Date().toLocaleDateString()}`,
+          "",
+          `Total spent: ${money(totalSpent)}`,
+          `Money contributed: ${money(totalContributed)}`,
+          `Pool left: ${money(totalContributed - totalSpent)}`,
+          `Fair share per person: ${money(state.members.length ? totalSpent / state.members.length : 0)}`,
+          "",
+          "Crew"
+        ];
+        getFinancials().forEach(person => lines.push(`${person.name}: spent ${money(person.paid)} | share ${money(person.share)} | ${person.balance >= 0 ? "receives" : "gives"} ${money(Math.abs(person.balance))}`));
+        lines.push("", "Activity");
+        allActivity().forEach(item => lines.push(activitySummary(item)));
+        return lines.flatMap(line => wrapPdfLine(line));
+      }
+
+      function makePdfBlob(lines) {
+        const perPage = 42;
+        const pages = [];
+        for (let index = 0; index < lines.length; index += perPage) pages.push(lines.slice(index, index + perPage));
+        if (!pages.length) pages.push(["i love ghumna - Trip report"]);
+        const objects = [];
+        const pageNumbers = [];
+        const contentNumbers = [];
+        objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+        let nextObject = 3;
+        pages.forEach(pageLines => {
+          const pageNumber = nextObject++;
+          const contentNumber = nextObject++;
+          pageNumbers.push(pageNumber);
+          contentNumbers.push(contentNumber);
+          const content = ["BT", "/F1 12 Tf", "50 790 Td", ...pageLines.map((line, lineIndex) => `${lineIndex ? "0 -18 Td " : ""}(${pdfEscape(line)}) Tj`), "ET"].join("\n");
+          objects[contentNumber] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+        });
+        const fontNumber = nextObject++;
+        pages.forEach((_, index) => {
+          objects[pageNumbers[index]] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontNumber} 0 R >> >> /Contents ${contentNumbers[index]} 0 R >>`;
+        });
+        objects[2] = `<< /Type /Pages /Kids [${pageNumbers.map(number => `${number} 0 R`).join(" ")}] /Count ${pageNumbers.length} >>`;
+        objects[fontNumber] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+        let pdf = "%PDF-1.4\n";
+        const offsets = [0];
+        for (let index = 1; index < objects.length; index += 1) {
+          offsets[index] = pdf.length;
+          pdf += `${index} 0 obj\n${objects[index]}\nendobj\n`;
+        }
+        const xrefOffset = pdf.length;
+        pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+        for (let index = 1; index < objects.length; index += 1) pdf += `${String(offsets[index]).padStart(10, "0")} 00000 n \n`;
+        pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+        return new Blob([pdf], { type: "application/pdf" });
+      }
+
+      async function shareTrip() {
+        const text = buildShareText();
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: `${state.tripName} · i love ghumna`, text });
+            showToast("Trip summary shared.");
+            return;
+          }
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast("Trip summary copied to clipboard.");
+            return;
+          }
+          showToast("Sharing is not available in this browser.");
+        } catch (error) {
+          if (error.name !== "AbortError") showToast("Sharing was not available.");
+        }
+      }
+
+      function downloadPdf() {
+        const blob = makePdfBlob(buildPdfLines());
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const filename = `${(state.tripName || "trip").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "trip"}-report.pdf`;
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Trip report downloaded as PDF.");
+      }
+
+      function renderActivity() {
+        const activity = allActivity();
+        $("#activityCount").textContent = `${activity.length} ${activity.length === 1 ? "entry" : "entries"}`;
+        $("#activityList").innerHTML = activity.length ? activity.map(item => {
+          if (item.type === "expense") {
+            const details = [item.location, `${item.participants?.length || state.members.length} people split`].filter(Boolean).join(" · ");
+            return `<div class="activity-item"><span class="activity-icon expense">−</span><div><span class="activity-title">${escapeHtml(memberName(item.payer))} paid for ${escapeHtml(item.description)}</span><span class="activity-meta">${escapeHtml(details || "Trip expense")}</span></div><div class="activity-side"><span class="activity-amount negative">${money(item.amount)}</span><button class="edit-btn edit-entry" type="button" data-type="expense" data-index="${item.index}">Edit</button></div></div>`;
+          }
+          const isContribution = item.type === "contribution";
+          const label = isContribution ? "contributed to the shared pot" : "recorded a payment to";
+          const detail = item.note || (isContribution ? "Shared money" : "Settled up");
+          return `<div class="activity-item"><span class="activity-icon ${item.type}">${isContribution ? "+" : "✓"}</span><div><span class="activity-title">${escapeHtml(memberName(item.from))} ${label} ${escapeHtml(memberName(item.to))}</span><span class="activity-meta">${escapeHtml(detail)}</span></div><div class="activity-side"><span class="activity-amount positive">${money(item.amount)}</span><button class="edit-btn edit-entry" type="button" data-type="${item.type}" data-index="${item.index}">Edit</button></div></div>`;
+        }).join("") : `<div class="empty-state">No activity yet. Add the first expense or contribution above.</div>`;
+      }
+
+      function renderDashboard() {
+        $("#dashboardTitle").textContent = state.tripName;
+        const financials = getFinancials();
+        renderFormOptions();
+        renderSummary(financials);
+        renderPeople(financials);
+        renderActivity();
+      }
+
+      function renderApp() {
+        const isDashboard = state.stage === "dashboard" && state.members.length >= 2;
+        $("#setupView").classList.toggle("hidden", isDashboard);
+        $("#dashboardView").classList.toggle("hidden", !isDashboard);
+        if (isDashboard) renderDashboard();
+        else {
+          $("#tripName").value = state.tripName || "Weekend getaway";
+          $("#currency").value = state.currency || "INR";
+          $("#memberCount").value = state.members?.length || 4;
+          renderMemberInputs();
+        }
+      }
+
+      function memberOptions(selectedId) {
+        return state.members.map(member => `<option value="${member.id}" ${member.id === selectedId ? "selected" : ""}>${escapeHtml(member.name)}</option>`).join("");
+      }
+
+      function editEntry(type, index) {
+        const collection = type === "expense" ? state.expenses : state.contributions;
+        const item = collection[index];
+        if (!item) return;
+        $("#editEntryType").value = type;
+        $("#editEntryIndex").value = index;
+        $("#editDialogTitle").textContent = `Edit ${type === "expense" ? "expense" : "contribution"}`;
+        $("#editDialogHint").textContent = "Update the details below and save your correction.";
+        if (type === "expense") {
+          const participants = item.participants?.length ? item.participants : state.members.map(member => member.id);
+          $("#editFields").innerHTML = `
+            <div class="form-grid">
+              <div class="field"><label for="editPayer">Paid by</label><select id="editPayer" required>${memberOptions(item.payer)}</select></div>
+              <div class="field"><label for="editAmount">Amount</label><input id="editAmount" type="number" min="0.01" step="0.01" value="${item.amount}" required /></div>
+              <div class="field"><label for="editDescription">What was it?</label><input id="editDescription" type="text" value="${escapeHtml(item.description || "")}" required /></div>
+              <div class="field"><label for="editLocation">Where? <span class="hint">optional</span></label><input id="editLocation" type="text" value="${escapeHtml(item.location || "")}" /></div>
+              <div class="field full"><span class="field-label">Split between</span><div id="editParticipants" class="modal-participants">${state.members.map((member, memberIndex) => `<div class="check-chip"><input id="edit-expense-member-${memberIndex}" type="checkbox" value="${member.id}" ${participants.includes(member.id) ? "checked" : ""} /><label for="edit-expense-member-${memberIndex}">${escapeHtml(member.name)}</label></div>`).join("")}</div></div>
+            </div>`;
+        } else {
+          $("#editFields").innerHTML = `
+            <div class="form-grid">
+              <div class="field"><label for="editFrom">Sent by</label><select id="editFrom" required>${memberOptions(item.from)}</select></div>
+              <div class="field"><label for="editAmount">Amount</label><input id="editAmount" type="number" min="0.01" step="0.01" value="${item.amount}" required /></div>
+              <div class="field"><label for="editTo">Sent to</label><select id="editTo" required>${memberOptions(item.to)}</select></div>
+              <div class="field"><label for="editNote">Note <span class="hint">optional</span></label><input id="editNote" type="text" value="${escapeHtml(item.note || "")}" /></div>
+            </div>`;
+        }
+        $("#editModal").classList.remove("hidden");
+        $("#editAmount").focus();
+      }
+
+      function closeEdit() {
+        $("#editModal").classList.add("hidden");
+      }
+
+      function submitEdit(event) {
+        event.preventDefault();
+        const type = $("#editEntryType").value;
+        const index = Number($("#editEntryIndex").value);
+        const amount = Number($("#editAmount").value);
+        if (!amount || amount <= 0) return showToast("Enter a valid amount.");
+        if (type === "expense") {
+          const participants = $$("#editParticipants input:checked").map(input => input.value);
+          if (!$("#editDescription").value.trim() || !participants.length) return showToast("Add a description and at least one person.");
+          const existing = state.expenses[index];
+          state.expenses[index] = { ...existing, payer: $("#editPayer").value, amount, description: $("#editDescription").value.trim(), location: $("#editLocation").value.trim(), participants, updatedAt: new Date().toISOString() };
+        } else {
+          const from = $("#editFrom").value;
+          const to = $("#editTo").value;
+          if (from === to) return showToast("Choose two different people.");
+          const existing = state.contributions[index];
+          state.contributions[index] = { ...existing, from, to, amount, note: $("#editNote").value.trim(), updatedAt: new Date().toISOString() };
+        }
+        saveState("Entry updated");
+        closeEdit();
+        renderDashboard();
+        showToast("Entry updated and totals recalculated.");
+      }
+
+      function addExpense(event) {
+        event.preventDefault();
+        const amount = Number($("#expenseAmount").value);
+        const participants = $$("#expenseMembers input:checked").map(input => input.value);
+        if (!amount || amount <= 0 || !$("#expenseDescription").value.trim() || !participants.length) return showToast("Add an amount, a description and at least one person.");
+        state.expenses.push({ payer: $("#expensePayer").value, amount, description: $("#expenseDescription").value.trim(), location: $("#expenseLocation").value.trim(), participants, timestamp: new Date().toISOString() });
+        saveState("Expense saved");
+        event.target.reset();
+        renderDashboard();
+        showToast("Expense added and balances updated.");
+      }
+
+      function addContribution(event) {
+        event.preventDefault();
+        const amount = Number($("#contributionAmount").value);
+        const from = $("#contributionFrom").value;
+        const to = $("#contributionTo").value;
+        if (!amount || amount <= 0 || from === to) return showToast("Choose two different people and a valid amount.");
+        state.contributions.push({ from, to, amount, note: $("#contributionNote").value.trim(), timestamp: new Date().toISOString() });
+        saveState("Contribution saved");
+        event.target.reset();
+        renderDashboard();
+        showToast("Contribution added to the shared pot.");
+      }
+
+      $("#memberCount").addEventListener("input", renderMemberInputs);
+      $("#decreaseCount").addEventListener("click", () => { $("#memberCount").value = Math.max(2, Number($("#memberCount").value || 4) - 1); renderMemberInputs(); });
+      $("#increaseCount").addEventListener("click", () => { $("#memberCount").value = Math.min(12, Number($("#memberCount").value || 4) + 1); renderMemberInputs(); });
+      $("#memberInputs").addEventListener("input", renderWalletKeeperSetup);
+      $("#walletKeeperOptions").addEventListener("change", event => {
+        const input = event.target;
+        if (input.id === "noWalletKeeper" && input.checked) {
+          $$("#walletKeeperOptions input[data-holder-index]").forEach(holder => { holder.checked = false; });
+        }
+        if (input.dataset.holderIndex && input.checked) $("#noWalletKeeper").checked = false;
+        if (input.dataset.holderIndex && !input.checked && !$("#walletKeeperOptions input[data-holder-index]:checked")) $("#noWalletKeeper").checked = true;
+      });
+      $("#createTripBtn").addEventListener("click", createTrip);
+      $("#expenseForm").addEventListener("submit", addExpense);
+      $("#contributionForm").addEventListener("submit", addContribution);
+      $("#shareTripBtn").addEventListener("click", shareTrip);
+      $("#downloadPdfBtn").addEventListener("click", downloadPdf);
+      $("#activityList").addEventListener("click", event => {
+        const button = event.target.closest(".edit-entry");
+        if (button) editEntry(button.dataset.type, Number(button.dataset.index));
+      });
+      $("#editForm").addEventListener("submit", submitEdit);
+      $("#closeEditBtn").addEventListener("click", closeEdit);
+      $("#cancelEditBtn").addEventListener("click", closeEdit);
+      $("#editModal").addEventListener("click", event => { if (event.target === event.currentTarget) closeEdit(); });
+      document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("#editModal").classList.contains("hidden")) closeEdit(); });
+      function startOver() {
+        if (!window.confirm("Start over and clear this trip from this browser?")) return;
+        localStorage.removeItem(STORAGE_KEY);
+        state = { stage: "setup", tripName: "Weekend getaway", currency: "INR", members: [], walletKeeper: "", walletKeepers: [], expenses: [], contributions: [] };
+        renderApp();
+        showToast("Ready for a new trip.");
+      }
+      $(".brand").addEventListener("click", event => {
+        event.preventDefault();
+        if (state.stage === "dashboard") startOver();
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      $$(".tab").forEach(tab => tab.addEventListener("click", () => {
+        $$(".tab").forEach(button => button.classList.toggle("active", button === tab));
+          $$(".tab-panel").forEach(panel => panel.classList.toggle("active", panel.dataset.tabPanel === tab.dataset.tab));
+      }));
+
+      renderApp();
+    </script>
+  </body>
+</html>
